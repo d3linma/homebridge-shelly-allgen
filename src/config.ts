@@ -1,3 +1,4 @@
+// Modified by d3linma in 2027 from the original by Jose Mocito. See CHANGELOG.md.
 import type { PlatformConfig } from 'homebridge';
 import type { DeviceEndpoint } from './shelly/types.js';
 

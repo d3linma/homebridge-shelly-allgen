@@ -1,3 +1,4 @@
+// Modified by d3linma in 2027 from the original by Jose Mocito. See CHANGELOG.md.
 import { fetchJson, url } from '../util/http.js';
 import { arr, num, obj, str, type Dict } from './parse.js';
 import type { CoverCommand, Credentials, LightCommand, ShellyClient, ShellyComponent, ShellyDeviceInfo } from './types.js';

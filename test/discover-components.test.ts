@@ -1,3 +1,4 @@
+// Modified by d3linma in 2027 from the original by Jose Mocito. See CHANGELOG.md.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Gen1Client } from '../src/shelly/gen1-client.js';
 import { Gen2Client } from '../src/shelly/gen2-client.js';

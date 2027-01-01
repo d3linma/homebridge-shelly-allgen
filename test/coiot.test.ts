@@ -1,3 +1,4 @@
+// Modified by d3linma in 2027 from the original by Jose Mocito. See CHANGELOG.md.
 import { describe, expect, it } from 'vitest';
 import { parseCoIoTDevid, parseCoIoTValues } from '../src/discovery/coiot.js';
 import { coapPacket, statusPacket } from './helpers/coap.js';
