@@ -118,8 +118,11 @@ Checks per device:
 
 ## Unreleased — Shelly H&T from CoIoT reports, `generations` filter
 
-- Runtime: Homebridge 2.x, Linux container
-- Device coverage: **none on real hardware yet.** Simulated SHHT-1 CoIoT packets over UDP 5683, and a simulated Gen3 1PM Mini over HTTP
-- Result: **simulation only.** The H&T was added from its first packet, updated by the second, and restored with its last values after a restart. The Gen3 device was skipped with `generations: gen1`.
-- Still to validate: a real SHHT-1 wake-up, multicast and unicast CoIoT, and the 25-hour offline limit
+- Runtime: separate Homebridge 2.6.0 instance, Linux, next to a live instance running `@lucavb/homebridge-shelly-ds9`
+- Device coverage: H&T (SHHT-1, fw 1.14.0) and Dimmer 2 (SHDM-2, fw 1.14.0), with Gen2/Gen3 relays on the same network
+- Configuration tested: mDNS discovery on, `generations: gen1`
+- Realtime tested: CoIoT with the device's existing settings; no change needed on the H&T
+- Write tests: none, no commands were sent
+- Result: **pass.** A button press woke the H&T, and it was added from that report with temperature, humidity, and battery level. After a restart while it slept, the accessory and its values were restored. The Dimmer 2 was added; no Gen2+ relay was.
+- Still to validate: pairing in Apple Home, invalid readings, and the 25-hour offline limit (unit tests only)
 - Rollback notes: the previous version ignores the extra accessory context. Remove the H&T accessory from the cache if it should not stay.
