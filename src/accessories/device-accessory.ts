@@ -1,3 +1,4 @@
+// Modified by d3linma in 2027 from the original by Jose Mocito. See CHANGELOG.md.
 import type { Characteristic, CharacteristicValue, PlatformAccessory, Service, WithUUID } from 'homebridge';
 import type { GasSensorType, SwitchServiceType } from '../config.js';
 import type { ShellyAllGenPlatform } from '../platform.js';

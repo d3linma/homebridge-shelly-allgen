@@ -1,3 +1,4 @@
+// Modified by d3linma in 2027 from the original by Jose Mocito. See CHANGELOG.md.
 import dgram from 'node:dgram';
 
 const COIOT_MULTICAST_ADDR = '224.0.1.187';

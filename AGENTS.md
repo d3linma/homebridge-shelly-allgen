@@ -40,7 +40,7 @@ Homebridge **dynamic platform plugin** for Shelly Gen1 and Gen2+ devices. ESM, N
 Future work must preserve readiness for Homebridge verification:
 
 - Keep this a Homebridge dynamic platform plugin; do not convert it to a static platform or accessory plugin.
-- Keep `package.json` metadata compatible with Homebridge discovery: package name `homebridge-shelly-allgen`, keyword `homebridge-plugin`, `engines.homebridge`, public GitHub repository, and issues URL.
+- Keep `package.json` metadata compatible with Homebridge discovery: package name `@d3linma/homebridge-shelly-allgen`, keyword `homebridge-plugin`, `engines.homebridge`, public GitHub repository, and issues URL.
 - Maintain compatibility with all Node.js versions supported by the targeted Homebridge release. For Homebridge v2, track Homebridge's own Node engine support and keep CI aligned.
 - Keep the Homebridge Plugin Settings GUI working through `config.schema.json`; `pluginAlias` must match the registered platform alias `ShellyAllGen`.
 - Do not add postinstall scripts or any install-time system modifications.

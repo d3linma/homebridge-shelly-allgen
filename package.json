@@ -1,7 +1,8 @@
 {
-  "name": "homebridge-shelly-allgen",
-  "displayName": "Homebridge Shelly AllGen",
-  "version": "0.3.0",
+  "name": "@d3linma/homebridge-shelly-allgen",
+  "private": true,
+  "displayName": "Homebridge Shelly AllGen (d3linma)",
+  "version": "0.4.0",
   "description": "Homebridge dynamic platform plugin for Shelly Gen1 and Gen2+ devices.",
   "author": "Jose Mocito",
   "license": "Apache-2.0",
@@ -21,12 +22,12 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/jvm/homebridge-shelly-allgen.git"
+    "url": "git+https://github.com/d3linma/homebridge-shelly-allgen.git"
   },
   "bugs": {
-    "url": "https://github.com/jvm/homebridge-shelly-allgen/issues"
+    "url": "https://github.com/d3linma/homebridge-shelly-allgen/issues"
   },
-  "homepage": "https://github.com/jvm/homebridge-shelly-allgen#readme",
+  "homepage": "https://github.com/d3linma/homebridge-shelly-allgen#readme",
   "engines": {
     "node": ">=22",
     "homebridge": ">=2.0.0"

@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.4.0] — 2027-01-01
+
+### Changed
+- The package is now named `@d3linma/homebridge-shelly-allgen`, so that updates of the original `homebridge-shelly-allgen` do not replace it. The platform name `ShellyAllGen` is unchanged, so settings, cached accessories, and the HomeKit pairing carry over.
+
 ### Added
 - Shelly H&T (SHHT-1) is added (as `Shelly HT` plus the end of its ID) and updated from the CoIoT report it sends when it wakes, instead of only being found if it happened to be awake when Homebridge started. It keeps its last temperature, humidity, and battery level while asleep and across restarts, and shows "No Response" after 25 hours without a report.
 - Battery level for Gen1 devices that report it, as a Battery service with a low-battery warning at 20%.

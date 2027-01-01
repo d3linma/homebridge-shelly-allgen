@@ -1,3 +1,4 @@
+// Modified by d3linma in 2027 from the original by Jose Mocito. See CHANGELOG.md.
 import type { API, Characteristic, DynamicPlatformPlugin, Logging, PlatformAccessory, PlatformConfig, Service } from 'homebridge';
 import { parseConfig, type DeviceConfig, type ShellyAllGenConfig } from './config.js';
 import { discoverMdns, type DiscoveredEndpoint } from './discovery/mdns.js';

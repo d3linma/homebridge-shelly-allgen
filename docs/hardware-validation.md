@@ -116,7 +116,7 @@ Checks per device:
   - Roller mode: SHSW-25 still exposes only `roller` + inputs + temperature; its `status.meters[]` are not surfaced as standalone meters (they belong to the roller), unchanged by this work.
 - Rollback notes: revert the `src/shelly/{types,gen1-client,gen2-client}.ts`, `src/accessories/{eve,device-accessory}.ts`, `src/platform.ts`, and `src/types/homebridge-lib.d.ts` changes, and remove the `homebridge-lib` dependency from `package.json`. No config or state migration involved; cached accessories gain extra characteristics that are harmless if the plugin is downgraded.
 
-## Unreleased — Shelly H&T from CoIoT reports, `generations` filter
+## 0.4.0 — Shelly H&T from CoIoT reports, `generations` filter
 
 - Runtime: separate Homebridge 2.6.0 instance, Linux, next to a live instance running `@lucavb/homebridge-shelly-ds9`
 - Device coverage: H&T (SHHT-1, fw 1.14.0) and Dimmer 2 (SHDM-2, fw 1.14.0), with Gen2/Gen3 relays on the same network
@@ -127,7 +127,7 @@ Checks per device:
 - Still to validate: pairing in Apple Home, invalid readings, and the 25-hour offline limit (unit tests only)
 - Rollback notes: the previous version ignores the extra accessory context. Remove the H&T accessory from the cache if it should not stay.
 
-## Unreleased — Retry devices missed at startup
+## 0.4.0 — Retry devices missed at startup
 
 - Device coverage: **none on real hardware yet.** Unit tests with a simulated SHDM-2 whose HTTP server stops answering. The case was seen on a real Dimmer 2 (fw 1.14.0) that lost contact for up to 33 seconds at a time and was missed at startup
 - Result: **simulation only.**

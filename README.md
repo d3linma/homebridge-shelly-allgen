@@ -1,14 +1,21 @@
 # Homebridge Shelly AllGen
 
+> A modified version of [homebridge-shelly-allgen](https://github.com/jvm/homebridge-shelly-allgen) by Jose Mocito, with its own package name so that updates of the original do not replace it. See the [changelog](CHANGELOG.md) for the differences.
+
 Homebridge dynamic platform plugin for local Shelly Gen1 and Gen2+ devices.
 
 It supports discovery and manual configuration of switches, lights, covers, and common sensors over the local LAN, with polling and optional realtime push updates.
 
 ## Install
 
+This version is not published on npm. Build a package from the source and install that:
+
 ```sh
-npm install -g homebridge-shelly-allgen
+npm ci && npm run build && npm pack
+npm install -g ./d3linma-homebridge-shelly-allgen-0.4.0.tgz
 ```
+
+Remove the original plugin first, since both register the platform `ShellyAllGen`. Uninstall it from the command line: uninstalling in the Homebridge UI also deletes the settings that this version uses.
 
 Then add a `ShellyAllGen` platform block to your Homebridge config (see below) or configure it through the Homebridge UI.
 
@@ -177,4 +184,6 @@ For setups with more than a handful of Shelly devices, run the plugin as a Homeb
 
 ## License
 
-Apache-2.0. See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).
+[Apache License 2.0](LICENSE). Copyright 2026 Jose Mocito, modifications copyright 2027 d3linma; see [NOTICE](NOTICE).
+
+This is an unofficial community plugin. It is not affiliated with or endorsed by Shelly or by the author of the original plugin. Shelly is a trademark of its owner and is used here only to say which devices the plugin works with.
