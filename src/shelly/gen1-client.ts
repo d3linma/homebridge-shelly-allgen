@@ -119,6 +119,8 @@ export class Gen1Client implements ShellyClient {
     const sensor = obj(status.sensor);
     if (sensor?.state !== undefined) out.push({ key: 'sensor:contact', type: 'sensor', id: 2, sensorKind: 'contact', state: { value: typeof sensor.state === 'string' ? sensor.state : !!sensor.state } });
     if (status.flood !== undefined) out.push({ key: 'sensor:flood', type: 'sensor', id: 3, sensorKind: 'flood', state: { value: !!status.flood } });
+    const battery = num(obj(status.bat)?.value);
+    if (battery !== undefined) out.push({ key: 'sensor:battery', type: 'sensor', id: 5, sensorKind: 'battery', state: { value: battery, unit: 'percent' } });
     const gas = obj(status.gas_sensor);
     if (gas) {
       const concentration = obj(status.concentration);

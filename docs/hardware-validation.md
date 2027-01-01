@@ -115,3 +115,11 @@ Checks per device:
   - Gen2+ returned energy: SNPL-00112EU `switch:0` carries `power`/`voltage`/`current`/`energy` from `aenergy.total`; no `energyReturned` is emitted because the Plus Plug S firmware does not report `ret_aenergy`. The `ret_aenergy → energyReturned` path is covered by a unit fixture; no Gen2+ EM hardware was available to validate it live.
   - Roller mode: SHSW-25 still exposes only `roller` + inputs + temperature; its `status.meters[]` are not surfaced as standalone meters (they belong to the roller), unchanged by this work.
 - Rollback notes: revert the `src/shelly/{types,gen1-client,gen2-client}.ts`, `src/accessories/{eve,device-accessory}.ts`, `src/platform.ts`, and `src/types/homebridge-lib.d.ts` changes, and remove the `homebridge-lib` dependency from `package.json`. No config or state migration involved; cached accessories gain extra characteristics that are harmless if the plugin is downgraded.
+
+## Unreleased — Shelly H&T from CoIoT reports, `generations` filter
+
+- Runtime: Homebridge 2.x, Linux container
+- Device coverage: **none on real hardware yet.** Simulated SHHT-1 CoIoT packets over UDP 5683, and a simulated Gen3 1PM Mini over HTTP
+- Result: **simulation only.** The H&T was added from its first packet, updated by the second, and restored with its last values after a restart. The Gen3 device was skipped with `generations: gen1`.
+- Still to validate: a real SHHT-1 wake-up, multicast and unicast CoIoT, and the 25-hour offline limit
+- Rollback notes: the previous version ignores the extra accessory context. Remove the H&T accessory from the cache if it should not stay.

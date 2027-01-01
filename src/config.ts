@@ -7,6 +7,10 @@ export type GasSensorType = typeof GAS_SENSOR_TYPES[number];
 export const SWITCH_SERVICE_TYPES = ['switch', 'outlet', 'light'] as const;
 export type SwitchServiceType = typeof SWITCH_SERVICE_TYPES[number];
 
+/** `gen2` covers every RPC device: Gen2, Gen3, and Gen4. */
+export const GENERATION_FILTERS = ['all', 'gen1', 'gen2'] as const;
+export type GenerationFilter = typeof GENERATION_FILTERS[number];
+
 export interface DeviceConfig extends DeviceEndpoint {
   /** HomeKit service for this device's relay/switch components; `auto` or unset auto-detects. */
   serviceType?: SwitchServiceType | 'auto';
@@ -27,6 +31,8 @@ function stringList(raw: unknown): string[] {
 export interface ShellyAllGenConfig {
   name: string;
   discovery: boolean;
+  /** Which device generations this plugin handles; the rest are left to other plugins. */
+  generations: GenerationFilter;
   devices: DeviceConfig[];
   pollInterval: number;
   requestTimeout: number;
@@ -88,6 +94,7 @@ export function parseConfig(config: PlatformConfig): ShellyAllGenConfig {
   return {
     name: String(config.name ?? 'Homebridge Shelly AllGen'),
     discovery: config.discovery !== false,
+    generations: oneOf(config.generations, GENERATION_FILTERS) ?? 'all',
     devices: Array.isArray(config.devices) ? config.devices.filter((d): d is DeviceConfig => !!d?.host).map(parseDevice) : [],
     pollInterval: positiveInt(config.pollInterval, 5, 5),
     requestTimeout: positiveInt(config.requestTimeout, 5, 1),

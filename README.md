@@ -77,6 +77,7 @@ Platform options:
 |---|---|---|
 | `name` | `Homebridge Shelly AllGen` | Platform display name. |
 | `discovery` | `true` | Discover devices over mDNS. |
+| `generations` | `all` | `all`, `gen1`, or `gen2` (Gen2 and newer). Use `gen1` when another plugin, such as `@lucavb/homebridge-shelly-ds9`, handles Gen2+. Cached accessories of excluded generations are removed. |
 | `devices` | `[]` | Manual device entries (see below). |
 | `pollInterval` | `5` | Polling interval in seconds (minimum 5). |
 | `requestTimeout` | `5` | Per-request HTTP timeout in seconds. |
@@ -142,7 +143,8 @@ Validated device classes include representative Gen1 relay, plug, metering, gas 
 
 - Basic HTTP authentication is refused over cleartext HTTP; configure `protocol: "https"` or rely on Digest (the Gen2+ default).
 - Gen2+ WSS realtime accepts self-signed certificates (`rejectUnauthorized: false`) because Shelly ships self-signed certs by default. Certificate pinning is not configurable.
-- Gen1 battery-powered sensors are polled at the configured interval. They sleep between reports, so set `offlineAfterFailures: 0` on their `devices[]` entry to stop them showing "No Response".
+- **Shelly H&T (SHHT-1)** sleeps between reports, so it is never polled. It is added the first time it wakes and sends a CoIoT report, keeps its last values while asleep and across restarts, and shows "No Response" after 25 hours without a report. It needs `coiot` and `realtime` enabled here, CoIoT enabled on the device, and UDP 5683 reachable. Press its button to wake it.
+- Other Gen1 battery-powered sensors are polled at the configured interval. They sleep between reports, so set `offlineAfterFailures: 0` on their `devices[]` entry to stop them showing "No Response".
 - **Offline behaviour.** After `offlineAfterFailures` consecutive failed polls (default 3), the device's characteristics fail with a communication error, so Apple Home shows "No Response" instead of stale state. Sensor services also set Status Fault. The next successful poll or realtime update clears it. The log has one info line when a device goes offline and one when it recovers.
 - **Shelly Gas.** Gas is detected only when `alarm_state` is `mild` or `heavy`. Warm-up, a sensor fault, or a failed self-test sets Status Fault and does not raise an alarm.
 - **Service names.** Each service is named by, in order: the device's `names` entry for that component, the channel name set on the Shelly, then a generated name. The generated name is the device name alone when the device has one component of that kind (e.g. `TV Plug 1`), and `<device> <kind> <n>` when it has two or more (e.g. `Hall Switch 2`, `Mains Meter 3`). The plugin sets both `Name` and `ConfiguredName`, which Apple Home shows. A name you set in the Home app is kept: the plugin only updates `ConfiguredName` when it is empty or still holds the name the plugin wrote last.
