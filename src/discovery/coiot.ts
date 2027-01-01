@@ -73,13 +73,21 @@ export class CoIoTListener {
     this.handlers.delete(key);
   }
 
+  /** Some models identify themselves with only the last six digits of their MAC, so fall back to a suffix match. */
+  private handlerFor(mac: string): CoIoTHandler | undefined {
+    const exact = this.handlers.get(mac);
+    if (exact || mac.length < 6) return exact;
+    for (const [key, handler] of this.handlers) if (key.endsWith(mac)) return handler;
+    return undefined;
+  }
+
   private handleMessage(buffer: Buffer, rinfo: dgram.RemoteInfo): void {
     const devid = parseCoIoTDevid(buffer);
     if (!devid) return;
     const [model, rawMac] = devid.split('#');
     const mac = normalizeMac(rawMac);
     if (!mac) return;
-    const handler = this.handlers.get(mac) ?? this.onUnregistered;
+    const handler = this.handlerFor(mac) ?? this.onUnregistered;
     if (!handler) return;
     try {
       handler({ mac, model: model ?? '', address: rinfo.address, values: parseCoIoTValues(buffer) });

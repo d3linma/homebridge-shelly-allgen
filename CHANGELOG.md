@@ -11,6 +11,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Battery level for Gen1 devices that report it, as a Battery service with a low-battery warning at 20%.
 - `generations` (`all` | `gen1` | `gen2`, default `all`) limits the plugin to some device generations, so it can run next to another Shelly plugin without duplicates. Cached accessories of excluded generations are removed.
 
+### Fixed
+- A device that does not answer when Homebridge starts is retried, after 15 seconds and then at growing intervals up to 5 minutes, and at once when it sends a CoIoT report. Before, it stayed uncontrollable until the next restart while Home kept showing its old state; it now shows "No Response" until it is back.
+- With discovery on, known devices that mDNS misses are tried at their last address, and a Gen1 device that mDNS never saw is added when it sends a CoIoT report.
+- A Gen1 device's CoIoT reports count as signs of life, so it no longer shows "No Response" when only its HTTP polls time out. Reports that carry a shortened device ID are now matched too.
+- A slow device no longer gets overlapping polls.
+
 ## [0.3.0] — 2026-10-13
 
 ### Changed

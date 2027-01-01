@@ -143,6 +143,7 @@ Validated device classes include representative Gen1 relay, plug, metering, gas 
 
 - Basic HTTP authentication is refused over cleartext HTTP; configure `protocol: "https"` or rely on Digest (the Gen2+ default).
 - Gen2+ WSS realtime accepts self-signed certificates (`rejectUnauthorized: false`) because Shelly ships self-signed certs by default. Certificate pinning is not configurable.
+- **Missing at startup.** A device that does not answer is retried until it does, and at once when it sends a CoIoT report. Meanwhile it shows "No Response".
 - **Shelly H&T (SHHT-1)** sleeps between reports, so it is never polled. It is added the first time it wakes and sends a CoIoT report, keeps its last values while asleep and across restarts, and shows "No Response" after 25 hours without a report. It needs `coiot` and `realtime` enabled here, CoIoT enabled on the device, and UDP 5683 reachable. Press its button to wake it.
 - Other Gen1 battery-powered sensors are polled at the configured interval. They sleep between reports, so set `offlineAfterFailures: 0` on their `devices[]` entry to stop them showing "No Response".
 - **Offline behaviour.** After `offlineAfterFailures` consecutive failed polls (default 3), the device's characteristics fail with a communication error, so Apple Home shows "No Response" instead of stale state. Sensor services also set Status Fault. The next successful poll or realtime update clears it. The log has one info line when a device goes offline and one when it recovers.

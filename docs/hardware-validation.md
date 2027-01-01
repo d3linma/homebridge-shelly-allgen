@@ -126,3 +126,10 @@ Checks per device:
 - Result: **pass.** A button press woke the H&T, and it was added from that report with temperature, humidity, and battery level. After a restart while it slept, the accessory and its values were restored. The Dimmer 2 was added; no Gen2+ relay was.
 - Still to validate: pairing in Apple Home, invalid readings, and the 25-hour offline limit (unit tests only)
 - Rollback notes: the previous version ignores the extra accessory context. Remove the H&T accessory from the cache if it should not stay.
+
+## Unreleased — Retry devices missed at startup
+
+- Device coverage: **none on real hardware yet.** Unit tests with a simulated SHDM-2 whose HTTP server stops answering. The case was seen on a real Dimmer 2 (fw 1.14.0) that lost contact for up to 33 seconds at a time and was missed at startup
+- Result: **simulation only.**
+- Write tests: none
+- Rollback notes: no config or state migration.
