@@ -25,9 +25,17 @@ export interface AccessoryOptions {
   outletInUseWatts: number;
   /** Forces the service for this device's relay/switch components; unset means auto-detect. */
   serviceType?: SwitchServiceType;
+  /**
+   * Set for a battery device that only sends reports when it wakes: it is never
+   * polled, keeps its last values while asleep, and goes offline once `timeoutMs`
+   * has passed since `lastReport` (epoch ms).
+   */
+  sleeping?: { timeoutMs: number; lastReport: number };
   /** Display names by component key (or `<type>:<id>` alias), overriding generated names. */
   names?: Record<string, string>;
 }
+
+const LOW_BATTERY_PERCENT = 20;
 
 /** The HomeKit service and primary characteristic a sensor kind maps to. */
 interface SensorMapping {
@@ -48,6 +56,7 @@ export class ShellyDeviceAccessory {
   private coiotDebounce?: NodeJS.Timeout;
   private coiotRegistered = false;
   private closed = false;
+  private reportTimer?: NodeJS.Timeout;
   private failedPolls = 0;
   private offline = false;
 
@@ -62,8 +71,35 @@ export class ShellyDeviceAccessory {
     this.updateInfo();
     this.configureServices(device.components);
     this.pruneStaleServices();
+    if (this.options.sleeping) {
+      this.awaitReport(this.options.sleeping.lastReport);
+      return;
+    }
     this.startPolling();
     void this.startRealtime();
+  }
+
+  /** Apply the components a sleeping device sent while it was awake. */
+  applyReport(components: ShellyComponent[]) {
+    if (this.closed) return;
+    this.recordSuccess();
+    this.awaitReport(Date.now());
+    this.configureServices(components);
+    for (const c of components) this.updateCharacteristics(c.key);
+  }
+
+  /** Report the sleeping device offline if nothing arrives within its timeout, counted from `lastReport`. */
+  private awaitReport(lastReport: number) {
+    if (!this.options.sleeping) return;
+    if (this.reportTimer) clearTimeout(this.reportTimer);
+    const remaining = Math.min(this.options.sleeping.timeoutMs, lastReport + this.options.sleeping.timeoutMs - Date.now());
+    const expire = () => {
+      this.offline = true;
+      this.platform.log.warn(`${this.label} has not reported since ${new Date(lastReport).toLocaleString()}; reporting No Response. Check its battery.`);
+      this.updateStatusFaults();
+    };
+    if (remaining <= 0) expire();
+    else this.reportTimer = setTimeout(expire, remaining);
   }
 
   private updateInfo() {
@@ -286,6 +322,7 @@ export class ShellyDeviceAccessory {
       case 'temperature': return { service: S.TemperatureSensor, characteristic: C.CurrentTemperature };
       case 'humidity': return { service: S.HumiditySensor, characteristic: C.CurrentRelativeHumidity };
       case 'flood': return { service: S.LeakSensor, characteristic: C.LeakDetected };
+      case 'battery': return { service: S.Battery, characteristic: C.BatteryLevel };
       case 'contact': return { service: S.ContactSensor, characteristic: C.ContactSensorState };
       case 'gas':
         if (this.options.gasSensorType === 'smoke') return { service: S.SmokeSensor, characteristic: C.SmokeDetected };
@@ -300,7 +337,15 @@ export class ShellyDeviceAccessory {
     if (!mapping) return;
     const svc = this.getService(mapping.service, this.serviceName(c), c.key);
     svc.getCharacteristic(mapping.characteristic).onGet(this.online(() => this.sensorValue(c.key, c.sensorKind)));
+    if (c.sensorKind === 'battery') {
+      svc.getCharacteristic(this.platform.Characteristic.StatusLowBattery).onGet(this.online(() => this.lowBattery(c.key)));
+    }
     this.attachStatusFault(svc, c.key);
+  }
+
+  private lowBattery(key: string): number {
+    const { BATTERY_LEVEL_LOW, BATTERY_LEVEL_NORMAL } = this.platform.Characteristic.StatusLowBattery;
+    return Number(this.sensorValue(key, 'battery')) <= LOW_BATTERY_PERCENT ? BATTERY_LEVEL_LOW : BATTERY_LEVEL_NORMAL;
   }
 
   /**
@@ -403,6 +448,7 @@ export class ShellyDeviceAccessory {
     } else if (c.type === 'sensor') {
       const mapping = this.sensorMapping(c.sensorKind);
       if (mapping) svc.updateCharacteristic(mapping.characteristic, this.sensorValue(key, c.sensorKind));
+      if (c.sensorKind === 'battery') svc.updateCharacteristic(this.platform.Characteristic.StatusLowBattery, this.lowBattery(key));
       if (this.supportsStatusFault(svc)) svc.updateCharacteristic(this.platform.Characteristic.StatusFault, this.statusFault(key));
     }
   }
@@ -489,6 +535,8 @@ export class ShellyDeviceAccessory {
     this.closed = true;
     if (this.poll) clearInterval(this.poll);
     this.poll = undefined;
+    if (this.reportTimer) clearTimeout(this.reportTimer);
+    this.reportTimer = undefined;
     if (this.reconnectTimer) clearTimeout(this.reconnectTimer);
     this.reconnectTimer = undefined;
     if (this.coiotDebounce) clearTimeout(this.coiotDebounce);

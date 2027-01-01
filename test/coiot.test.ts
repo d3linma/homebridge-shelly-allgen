@@ -1,31 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseCoIoTDevid } from '../src/discovery/coiot.js';
-
-// Builds a minimal CoAP NON POST with the given options. Options must be
-// supplied in ascending number order, matching the encoded delta sequence.
-function coapPacket(options: Array<{ number: number; value: Buffer }>, payload?: Buffer): Buffer {
-  const header = Buffer.from([0x50, 0x02, 0x00, 0x00]); // ver=1 NON tkl=0, POST, msgId=0
-  const parts: Buffer[] = [header];
-  let prev = 0;
-  for (const opt of options) {
-    const delta = opt.number - prev;
-    prev = opt.number;
-    const length = opt.value.length;
-    const encode = (raw: number): { nibble: number; ext: Buffer } => {
-      if (raw < 13) return { nibble: raw, ext: Buffer.alloc(0) };
-      if (raw < 269) return { nibble: 13, ext: Buffer.from([raw - 13]) };
-      const ext = Buffer.alloc(2); ext.writeUInt16BE(raw - 269, 0);
-      return { nibble: 14, ext };
-    };
-    const d = encode(delta);
-    const l = encode(length);
-    parts.push(Buffer.from([(d.nibble << 4) | l.nibble]), d.ext, l.ext, opt.value);
-  }
-  if (payload && payload.length > 0) {
-    parts.push(Buffer.from([0xff]), payload);
-  }
-  return Buffer.concat(parts);
-}
+import { parseCoIoTDevid, parseCoIoTValues } from '../src/discovery/coiot.js';
+import { coapPacket, statusPacket } from './helpers/coap.js';
 
 describe('parseCoIoTDevid', () => {
   it('extracts option 3332 (global_devid) from a valid CoAP packet', () => {
@@ -56,5 +31,18 @@ describe('parseCoIoTDevid', () => {
   it('rejects non-CoAP-v1 packets', () => {
     const bad = Buffer.from([0x90, 0x02, 0x00, 0x00]); // version=2
     expect(parseCoIoTDevid(bad)).toBeUndefined();
+  });
+});
+
+describe('parseCoIoTValues', () => {
+  it('reads sensor values by id', () => {
+    expect([...parseCoIoTValues(statusPacket('SHHT-1', 'AABBCC', { 3101: 21.5, 3103: 45 }))]).toEqual([[3101, 21.5], [3103, 45]]);
+  });
+
+  it('ignores missing, malformed, and non-status payloads', () => {
+    const id = [{ number: 3332, value: Buffer.from('SHHT-1#AABBCC#2') }];
+    for (const payload of [undefined, '{', 'null', '{"G":5}', '{"G":[1,["a"]]}']) {
+      expect(parseCoIoTValues(coapPacket(id, payload === undefined ? undefined : Buffer.from(payload))).size).toBe(0);
+    }
   });
 });

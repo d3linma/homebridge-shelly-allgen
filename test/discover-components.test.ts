@@ -126,6 +126,7 @@ describe('Gen1Client.discoverComponents', () => {
     expect(await gen1Client().discoverComponents()).toEqual([
       { key: 'sensor:temperature', type: 'sensor', id: 0, sensorKind: 'temperature', state: { value: 22.5, unit: 'celsius' } },
       { key: 'sensor:humidity', type: 'sensor', id: 1, sensorKind: 'humidity', state: { value: 48.5, unit: 'percent' } },
+      { key: 'sensor:battery', type: 'sensor', id: 5, sensorKind: 'battery', state: { value: 95, unit: 'percent' } },
     ]);
   });
 
@@ -133,6 +134,7 @@ describe('Gen1Client.discoverComponents', () => {
     mockRoutes({ '/status': gen1.contact.status, '/settings': gen1.contact.settings });
     expect(await gen1Client().discoverComponents()).toEqual([
       { key: 'sensor:contact', type: 'sensor', id: 2, sensorKind: 'contact', state: { value: 'open' } },
+      { key: 'sensor:battery', type: 'sensor', id: 5, sensorKind: 'battery', state: { value: 88, unit: 'percent' } },
     ]);
   });
 
@@ -141,6 +143,7 @@ describe('Gen1Client.discoverComponents', () => {
     expect(await gen1Client().discoverComponents()).toEqual([
       { key: 'sensor:temperature', type: 'sensor', id: 0, sensorKind: 'temperature', state: { value: 20.1, unit: 'celsius' } },
       { key: 'sensor:flood', type: 'sensor', id: 3, sensorKind: 'flood', state: { value: false } },
+      { key: 'sensor:battery', type: 'sensor', id: 5, sensorKind: 'battery', state: { value: 72, unit: 'percent' } },
     ]);
   });
 

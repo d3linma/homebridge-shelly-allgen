@@ -20,6 +20,17 @@
         "default": true,
         "description": "Discover Shelly devices via mDNS on the same L2 segment. Disable when devices live on a different subnet and you supply manual entries below."
       },
+      "generations": {
+        "title": "Device Generations",
+        "type": "string",
+        "default": "all",
+        "oneOf": [
+          { "title": "All generations", "enum": ["all"] },
+          { "title": "Gen1 only", "enum": ["gen1"] },
+          { "title": "Gen2 and newer only", "enum": ["gen2"] }
+        ],
+        "description": "Which devices this plugin handles. Choose Gen1 only when another plugin, such as Shelly DS9, already handles Gen2 and newer. Accessories of excluded generations are removed from this plugin."
+      },
       "devices": {
         "title": "Manual Devices",
         "type": "array",
@@ -186,7 +197,7 @@
       "title": "Discovery",
       "expandable": true,
       "expanded": true,
-      "items": ["discovery"]
+      "items": ["discovery", "generations"]
     },
     {
       "type": "fieldset",

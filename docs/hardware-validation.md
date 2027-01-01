@@ -115,3 +115,14 @@ Checks per device:
   - Gen2+ returned energy: SNPL-00112EU `switch:0` carries `power`/`voltage`/`current`/`energy` from `aenergy.total`; no `energyReturned` is emitted because the Plus Plug S firmware does not report `ret_aenergy`. The `ret_aenergy → energyReturned` path is covered by a unit fixture; no Gen2+ EM hardware was available to validate it live.
   - Roller mode: SHSW-25 still exposes only `roller` + inputs + temperature; its `status.meters[]` are not surfaced as standalone meters (they belong to the roller), unchanged by this work.
 - Rollback notes: revert the `src/shelly/{types,gen1-client,gen2-client}.ts`, `src/accessories/{eve,device-accessory}.ts`, `src/platform.ts`, and `src/types/homebridge-lib.d.ts` changes, and remove the `homebridge-lib` dependency from `package.json`. No config or state migration involved; cached accessories gain extra characteristics that are harmless if the plugin is downgraded.
+
+## Unreleased — Shelly H&T from CoIoT reports, `generations` filter
+
+- Runtime: separate Homebridge 2.6.0 instance, Linux, next to a live instance running `@lucavb/homebridge-shelly-ds9`
+- Device coverage: H&T (SHHT-1, fw 1.14.0) and Dimmer 2 (SHDM-2, fw 1.14.0), with Gen2/Gen3 relays on the same network
+- Configuration tested: mDNS discovery on, `generations: gen1`
+- Realtime tested: CoIoT with the device's existing settings; no change needed on the H&T
+- Write tests: none, no commands were sent
+- Result: **pass.** A button press woke the H&T, and it was added from that report with temperature, humidity, and battery level. After a restart while it slept, the accessory and its values were restored. The Dimmer 2 was added; no Gen2+ relay was.
+- Still to validate: pairing in Apple Home, invalid readings, and the 25-hour offline limit (unit tests only)
+- Rollback notes: the previous version ignores the extra accessory context. Remove the H&T accessory from the cache if it should not stay.

@@ -30,7 +30,7 @@ Forward-looking work only. Add, remove, or correct entries — this file is not 
 - Test Shelly 2.5 roller position commands on a calibrated device; only send `go=stop` when the roller is actually moving (Gen1 returns an error otherwise — `src/shelly/gen1-client.ts:79-82`).
 - Log the active profile for Gen2 multi-profile devices (e.g. Plus2PM switch vs cover) so users can diagnose missing components.
 - Add Gen1 RGBW `/color/{id}` and `/white/{id}` endpoint handling.
-- Handle Gen1 battery-powered sensor polling: longer intervals, and detect sleeping devices so offline reporting does not need a manual `offlineAfterFailures: 0`.
+- Drive the remaining Gen1 battery-powered sensors (Flood, Door/Window, Smoke) from their CoIoT reports like the H&T; they still need a manual `offlineAfterFailures: 0`.
 - Map Shelly Gas sensor concentration data more richly (PPM thresholds).
 - Wire `input` components to a HomeKit service (`StatelessProgrammableSwitch`); they are currently skipped under `splitChannels` to avoid empty accessories.
 - Re-introduce light color control (`hue` / `saturation` / `colorTemperature`) on `LightCommand` once Gen1/Gen2 color endpoints are implemented — the fields were removed as dead API surface.
