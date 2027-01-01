@@ -31,6 +31,15 @@ function sameMac(a: string, b: string): boolean {
   return x.endsWith(y) || y.endsWith(x);
 }
 
+/** First retry delay for a device that could not be loaded; doubles up to the maximum. */
+const RETRY_MIN_MS = 15_000;
+const RETRY_MAX_MS = 5 * 60_000;
+
+/** A device to load. `mac` is set for one known only from the cache, whose address may since belong to another device. */
+type Endpoint = DeviceConfig & { mac?: string };
+
+interface PendingEndpoint { endpoint: Endpoint; attempts: number; timer?: NodeJS.Timeout; running: boolean }
+
 export class ShellyAllGenPlatform implements DynamicPlatformPlugin {
   public readonly Service: typeof Service;
   public readonly Characteristic: typeof Characteristic;
@@ -39,6 +48,12 @@ export class ShellyAllGenPlatform implements DynamicPlatformPlugin {
   private readonly accessories = new Map<string, PlatformAccessory>();
   private readonly handlers = new Map<string, ShellyDeviceAccessory>();
   private readonly discovered = new Set<string>();
+  /** Devices that did not answer yet and are being retried, by lower-case host. */
+  private readonly pending = new Map<string, PendingEndpoint>();
+  /** Hosts that answered, including those the filters then left out. */
+  private readonly loaded = new Set<string>();
+  private stopped = false;
+  private discoveryDone = false;
   private readonly discoveryAbort = new AbortController();
   private readonly filters: FilterTerms;
   public readonly coiot?: CoIoTListener;
@@ -52,13 +67,16 @@ export class ShellyAllGenPlatform implements DynamicPlatformPlugin {
     this.configValues = parseConfig(config);
     this.filters = { include: this.configValues.include, exclude: this.configValues.exclude };
     if (this.configValues.realtime && this.configValues.coiot) {
-      this.coiot = new CoIoTListener((level, message) => this.log[level](message), n => this.handleSleepingReport(n));
+      this.coiot = new CoIoTListener((level, message) => this.log[level](message), n => this.handleUnregisteredPacket(n));
     }
     this.api.on('didFinishLaunching', () => {
       void this.start().catch(error => this.log.error('Shelly AllGen startup failed:', String(error)));
     });
     this.api.on('shutdown', () => {
+      this.stopped = true;
       this.discoveryAbort.abort();
+      for (const p of this.pending.values()) clearTimeout(p.timer);
+      this.pending.clear();
       for (const h of this.handlers.values()) h.close();
       this.coiot?.stop();
     });
@@ -100,7 +118,21 @@ export class ShellyAllGenPlatform implements DynamicPlatformPlugin {
     }
   }
 
-  /** A device without its own CoIoT handler sent a packet; sleeping models are added and updated from it. */
+  /** A device without its own CoIoT handler sent a packet: a sleeping model's report, or a device startup discovery missed. */
+  private handleUnregisteredPacket(notification: CoIoTNotification) {
+    if (sleepingModelName(notification.model)) {
+      this.handleSleepingReport(notification);
+      return;
+    }
+    const host = notification.address.toLowerCase();
+    if (!this.handlesGeneration(1) || this.loaded.has(host)) return;
+    const pending = this.pending.get(host);
+    if (pending) void this.loadEndpoint(pending);
+    // Until startup discovery is done it may still find this device itself, with its name and settings.
+    else if (this.configValues.discovery && this.discoveryDone) void this.loadEndpoint(this.addPending({ host: notification.address }));
+  }
+
+  /** Sleeping models are added and updated from the report they send when they wake. */
   private handleSleepingReport({ mac, model, address, values }: CoIoTNotification) {
     const modelName = sleepingModelName(model);
     if (!modelName || !this.handlesGeneration(1)) return;
@@ -194,9 +226,10 @@ export class ShellyAllGenPlatform implements DynamicPlatformPlugin {
       }
     }
 
-    await Promise.allSettled([...endpoints.values()].map(endpoint =>
-      this.registerEndpoint(endpoint).catch(error => this.log.warn(`Failed to load Shelly at ${endpoint.host}:`, String(error))),
-    ));
+    if (this.stopped) return;
+    this.addCachedEndpoints(endpoints, macIndex);
+    await Promise.all([...endpoints.values()].map(endpoint => this.loadEndpoint(this.addPending(endpoint))));
+    this.discoveryDone = true;
 
     if (this.configValues.removeStaleAccessories) {
       for (const [uuid, accessory] of this.accessories) {
@@ -205,6 +238,67 @@ export class ShellyAllGenPlatform implements DynamicPlatformPlugin {
           this.handlers.delete(uuid);
           this.api.unregisterPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [accessory]);
           this.accessories.delete(uuid);
+        }
+      }
+    }
+  }
+
+  /** mDNS can miss a device on a poor connection, so also try known devices at their last address. */
+  private addCachedEndpoints(endpoints: Map<string, Endpoint>, macIndex: Map<string, string>) {
+    if (!this.configValues.discovery) return;
+    for (const accessory of this.accessories.values()) {
+      const device = cachedDevice(accessory);
+      if (!device?.host || !device.mac || (this.coiotActive && sleepingModelName(device.model))) continue;
+      const key = device.host.toLowerCase();
+      if (endpoints.has(key) || macIndex.has(device.mac.toUpperCase())) continue;
+      endpoints.set(key, { host: device.host, name: device.name, mac: device.mac });
+    }
+  }
+
+  private addPending(endpoint: Endpoint): PendingEndpoint {
+    const pending: PendingEndpoint = { endpoint, attempts: 0, running: false };
+    this.pending.set(endpoint.host.toLowerCase(), pending);
+    return pending;
+  }
+
+  /** Load a device, retrying with increasing delay until it answers. */
+  private async loadEndpoint(pending: PendingEndpoint): Promise<void> {
+    if (pending.running || this.stopped) return;
+    const { endpoint } = pending;
+    const host = endpoint.host.toLowerCase();
+    clearTimeout(pending.timer);
+    pending.running = true;
+    try {
+      await this.registerEndpoint(endpoint);
+      this.pending.delete(host);
+      this.loaded.add(host);
+    } catch (error) {
+      if (this.stopped) return;
+      const delay = Math.min(RETRY_MAX_MS, RETRY_MIN_MS * 2 ** Math.min(pending.attempts, 10));
+      if (pending.attempts === 0) {
+        this.log.warn(`Failed to load Shelly at ${endpoint.host}, will keep trying:`, String(error));
+        this.markUnresponsive(endpoint.host);
+      } else {
+        this.log.debug(`Shelly at ${endpoint.host} still not loaded, next try in ${delay / 1000} s:`, String(error));
+      }
+      pending.attempts++;
+      pending.timer = setTimeout(() => { void this.loadEndpoint(pending); }, delay);
+    } finally {
+      pending.running = false;
+    }
+  }
+
+  /** Show cached accessories of a device that is not loaded as "No Response" instead of their last state. */
+  private markUnresponsive(host: string) {
+    const { HapStatusError, HAPStatus } = this.api.hap;
+    const { Name, ConfiguredName } = this.Characteristic;
+    for (const [uuid, accessory] of this.accessories) {
+      if (this.handlers.has(uuid) || cachedDevice(accessory)?.host.toLowerCase() !== host.toLowerCase()) continue;
+      for (const service of accessory.services) {
+        if (service.UUID === this.Service.AccessoryInformation.UUID) continue;
+        for (const characteristic of service.characteristics) {
+          if (characteristic.UUID === Name.UUID || characteristic.UUID === ConfiguredName.UUID) continue;
+          characteristic.updateValue(new HapStatusError(HAPStatus.SERVICE_COMMUNICATION_FAILURE));
         }
       }
     }
@@ -228,10 +322,15 @@ export class ShellyAllGenPlatform implements DynamicPlatformPlugin {
     if (discovered.mac) macIndex.set(discovered.mac, hostKey);
   }
 
-  private async registerEndpoint(endpoint: DeviceConfig): Promise<void> {
+  private async registerEndpoint(endpoint: Endpoint): Promise<void> {
     // mDNS and manual entries can name the generation, which saves contacting the device at all.
     if (endpoint.generation === 'gen2' && !this.handlesGeneration(2)) return;
     const { client, device } = await readNormalizedDevice(endpoint, this.configValues.requestTimeout * 1000, (level, message) => this.log[level](message));
+    if (this.stopped) return;
+    if (endpoint.mac && !sameMac(endpoint.mac, device.mac)) {
+      this.log.debug(`${endpoint.host} now belongs to another device (${device.id}).`);
+      return;
+    }
     if (!this.handlesGeneration(device.generation)) {
       this.log.debug(`Skipping Gen${device.generation} device at ${endpoint.host}: excluded by the generations setting.`);
       return;

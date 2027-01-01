@@ -56,6 +56,7 @@ export class ShellyDeviceAccessory {
   private coiotDebounce?: NodeJS.Timeout;
   private coiotRegistered = false;
   private closed = false;
+  private refreshing = false;
   private reportTimer?: NodeJS.Timeout;
   private failedPolls = 0;
   private offline = false;
@@ -458,7 +459,9 @@ export class ShellyDeviceAccessory {
   }
 
   private async refreshState() {
-    if (this.closed) return;
+    // A slow device must not collect a growing pile of overlapping requests.
+    if (this.closed || this.refreshing) return;
+    this.refreshing = true;
     try {
       const components = await this.client.discoverComponents();
       if (this.closed) return;
@@ -474,6 +477,8 @@ export class ShellyDeviceAccessory {
     } catch (error) {
       this.platform.log.debug('Polling failed for', this.device.id, error);
       if (!this.closed) this.recordFailure();
+    } finally {
+      this.refreshing = false;
     }
   }
 
@@ -508,7 +513,11 @@ export class ShellyDeviceAccessory {
   private attachCoIoT() {
     const coiot = this.platform.coiot;
     if (!coiot || !this.device.mac || this.coiotRegistered) return;
-    coiot.register(this.device.mac, () => this.scheduleCoIoTRefresh());
+    coiot.register(this.device.mac, () => {
+      // The packet itself proves the device is up, even if HTTP polls are timing out.
+      this.recordSuccess();
+      this.scheduleCoIoTRefresh();
+    });
     this.coiotRegistered = true;
   }
 
